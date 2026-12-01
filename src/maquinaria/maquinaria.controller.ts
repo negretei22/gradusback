@@ -41,8 +41,8 @@ export class MaquinariaController {
     return this.maquinariaService.getTiposMaquinaria();
   }
 
-  // Escribe uno de los 3 archivos de Drive (leasing, seguros, servicios)
-  // o los 3 con { archivo: 'todos' }. El contenido se arma en el back
+  // Escribe uno de los 4 archivos de Drive (leasing, seguros, servicios
+  // o reporte) o los 4 con { archivo: 'todos' }. El contenido se arma en el back
   // con los datos actuales de la base; el front solo dice cuál archivo.
   @Post('exportar-drive')
   async exportarDrive(@Body() body: any) {

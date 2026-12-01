@@ -13,6 +13,7 @@ import {
   ArchivoDrive,
   PagosActivo,
   construirPayloadLeasing,
+  construirPayloadReporte,
   construirPayloadSeguros,
   construirPayloadServicios,
 } from './sheets-archivos';
@@ -65,13 +66,14 @@ export class MaquinariaService implements OnModuleInit {
         });
     }
 
-    // Escribe uno de los 3 archivos de Drive (Leasing, Seguros o Servicios)
-    // con los datos actuales de la base. 'todos' los escribe los 3 en orden.
+    // Escribe uno de los 4 archivos de Drive (Leasing, Seguros, Servicios
+    // o Reporte) con los datos actuales de la base. 'todos' los escribe
+    // los 4 en orden.
     async exportarDriveArchivo(archivo: string) {
         if (archivo === 'todos') {
             const resultados: any[] = [];
             const errores: any[] = [];
-            for (const a of ['leasing', 'seguros', 'servicios'] as ArchivoDrive[]) {
+            for (const a of ['leasing', 'seguros', 'servicios', 'reporte'] as ArchivoDrive[]) {
                 try {
                     resultados.push(await this.exportarDriveArchivo(a));
                 } catch (e: any) {
@@ -86,13 +88,14 @@ export class MaquinariaService implements OnModuleInit {
             }
             return { ok: true, resultados, errores };
         }
-        if (archivo !== 'leasing' && archivo !== 'seguros' && archivo !== 'servicios') {
+        if (archivo !== 'leasing' && archivo !== 'seguros' && archivo !== 'servicios' && archivo !== 'reporte') {
             throw new BadRequestException(`Archivo de Drive desconocido: ${archivo}.`);
         }
         const lista = await this.findMaquinaria();
         let payload;
         if (archivo === 'seguros') payload = construirPayloadSeguros(lista);
         else if (archivo === 'servicios') payload = construirPayloadServicios(lista);
+        else if (archivo === 'reporte') payload = construirPayloadReporte(lista);
         else payload = construirPayloadLeasing(lista, await this.pagosLeasingPorActivo());
         return this.googleSheetsService.escribirReporte(archivo, payload);
     }
@@ -227,10 +230,12 @@ export class MaquinariaService implements OnModuleInit {
 
         const contrato = this.maquinariaRepo.create(payload);
         const guardado = await this.maquinariaRepo.save(contrato);
-        // El activo nuevo aparece en Seguros y Servicios; en Leasing solo
-        // si es de Leasing (en Activos ya no se auto-sincroniza el Leasing).
+        // El activo nuevo aparece en Seguros, Servicios y Reporte; en
+        // Leasing solo si es de Leasing (en Activos ya no se
+        // auto-sincroniza el Leasing).
         await this.refrescarDriveArchivo('seguros');
         await this.refrescarDriveArchivo('servicios');
+        await this.refrescarDriveArchivo('reporte');
         if (Number((guardado as any).id_tipo_de_adquisicion) === 2) {
             await this.refrescarDriveArchivo('leasing');
         }
@@ -308,6 +313,7 @@ export class MaquinariaService implements OnModuleInit {
         const guardado = await this.maquinariaRepo.save(maquinaria);
         await this.refrescarDriveArchivo('seguros');
         await this.refrescarDriveArchivo('servicios');
+        await this.refrescarDriveArchivo('reporte');
         if (tipoAntes === 2 || Number(maquinaria.id_tipo_de_adquisicion) === 2) {
             await this.refrescarDriveArchivo('leasing');
         }
@@ -400,6 +406,7 @@ export class MaquinariaService implements OnModuleInit {
         const eliminado = await this.maquinariaRepo.remove(maquinaria);
         await this.refrescarDriveArchivo('seguros');
         await this.refrescarDriveArchivo('servicios');
+        await this.refrescarDriveArchivo('reporte');
         if (eraLeasing) {
             await this.refrescarDriveArchivo('leasing');
         }

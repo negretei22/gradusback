@@ -38,8 +38,10 @@ export class ServicioService {
     });
 
     const guardado = await this.servicioRepo.save(servicio);
-    // El archivo de Servicios se actualiza solo al guardar un servicio.
+    // El archivo de Servicios y el Reporte se actualizan solos al guardar
+    // un servicio.
     await this.maquinariaService.refrescarDriveArchivo('servicios');
+    await this.maquinariaService.refrescarDriveArchivo('reporte');
     return guardado;
   }
 
@@ -67,6 +69,7 @@ export class ServicioService {
 
     const guardado = await this.servicioRepo.save(servicio);
     await this.maquinariaService.refrescarDriveArchivo('servicios');
+    await this.maquinariaService.refrescarDriveArchivo('reporte');
     return guardado;
   }
 
@@ -78,6 +81,7 @@ export class ServicioService {
     }
     const eliminado = await this.servicioRepo.remove(s);
     await this.maquinariaService.refrescarDriveArchivo('servicios');
+    await this.maquinariaService.refrescarDriveArchivo('reporte');
     return eliminado;
   }
 

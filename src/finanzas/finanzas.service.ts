@@ -82,6 +82,14 @@ export class FinanzasService implements OnModuleInit {
         }
     }
 
+    // El Reporte lleva los datos del activo, así que una factura ligada a
+    // un activo también lo refresca (mismo criterio que el Leasing).
+    private async refrescarReporteSiAplica(mov: any) {
+        if (this.activoDeMovimiento(mov) !== null) {
+            await this.maquinariaService.refrescarDriveArchivo('reporte');
+        }
+    }
+
     async onModuleInit() {
         const conteo = await this.dondeAplicaRepo.count();
         if (conteo === 0) {
@@ -332,6 +340,7 @@ FROM movimientos_financieros m
         }
 
         await this.refrescarLeasingSiAplica(mov);
+        await this.refrescarReporteSiAplica(mov);
         await this.refrescarSaldosSiAplica(mov);
 
         return resultado;
@@ -475,6 +484,7 @@ FROM movimientos_financieros m
         }
 
         await this.refrescarLeasingSiAplica(payload);
+        await this.refrescarReporteSiAplica(payload);
         await this.refrescarSaldosSiAplica(payload);
 
         return guardado;
@@ -630,6 +640,7 @@ FROM movimientos_financieros m
             this.activoDeMovimiento(payload) !== null
         ) {
             await this.maquinariaService.refrescarDriveArchivo('leasing');
+            await this.maquinariaService.refrescarDriveArchivo('reporte');
         }
 
         // La hoja de Saldos también cambia si la factura era de banco o
