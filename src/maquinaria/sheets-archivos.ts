@@ -248,8 +248,11 @@ export function construirPayloadReporte(lista: any[]): ReporteDrivePayload {
       i + 1,
       c.nombre || GUION,
       c.tipo_maquinaria || GUION,
-      c.marca || GUION,
-      c.modelo || GUION,
+      // La consulta devuelve la marca y el modelo como b_marca / m_modelo
+      // (así los lee también el Excel del front); el segundo término es
+      // solo por si algún día llegan con alias simple.
+      c.b_marca || c.marca || GUION,
+      c.m_modelo || c.modelo || GUION,
       c.numero_serie || GUION,
       isFinite(anio) && anio !== 0 ? anio : GUION,
       c.especificacion || GUION,
