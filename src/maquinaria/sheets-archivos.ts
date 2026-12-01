@@ -1,7 +1,8 @@
-// Constructores de los 3 archivos de Drive (uno por módulo):
+// Constructores de los 4 archivos de Drive (uno por módulo):
 //   Leasing   <- facturas de egreso ligadas al activo (Finanzas)
 //   Seguros   <- pólizas (Activos)
 //   Servicios <- último servicio por activo (Servicios)
+//   Reporte   <- datos del activo + último servicio (Activos, Servicios, Finanzas)
 //
 // Cada archivo lleva las 3 columnas de identidad (No, Maquinaria/Vehículo,
 // Nombre) + su grupo, y las 3 primeras columnas van congeladas. Las reglas
@@ -10,7 +11,7 @@
 // NestJS ni red) para poder probarlas sin credenciales.
 import type { GrupoReporte, ReporteDrivePayload } from './sheets-reporte';
 
-export type ArchivoDrive = 'leasing' | 'seguros' | 'servicios';
+export type ArchivoDrive = 'leasing' | 'seguros' | 'servicios' | 'reporte';
 
 const MESES_ABR = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const GUION = '-';
@@ -208,5 +209,70 @@ export function construirPayloadLeasing(
     ],
     colsMonto: [3, 4, 8, 9],
     anchos: [...ANCHOS_IDENTIDAD, 20, 20, 12, 12, 14, 20, 20, 16],
+  };
+}
+
+// ---------------- Reporte: un renglón por activo (todos) ----------------
+// Las 18 columnas que pidió Ivo: datos del activo + último servicio.
+// VALOR DE COMPRA y PAGO MENSUAL llevan IVA (mismo criterio del Excel);
+// PAGO MENSUAL: la renta mensual manda cuando existe (igual que Leasing).
+// SERVICIO DADO POR es el responsable del último servicio.
+export function construirPayloadReporte(lista: any[]): ReporteDrivePayload {
+  const headers = [
+    'No.',
+    'NOMBRE',
+    'MAQUINARIA / VEHÍCULO',
+    'MARCA',
+    'MODELO',
+    'NO. DE SERIE',
+    'AÑO',
+    'ESPECIFICACIONES',
+    'NÚMERO DE PLACAS',
+    'VALOR DE COMPRA (MX) (PRECIOS INCLUYEN IVA)',
+    'PAGO MENSUAL (PRECIOS INCLUYEN IVA)',
+    'FECHA DE ADQUISICIÓN',
+    'TIPO DE ADQUISICIÓN',
+    'UBICACIÓN ACTUAL',
+    'TIPO DE SERVICIO',
+    'FECHA ÚLTIMO SERVICIO',
+    'HRS O KM AL ÚLTIMO SERVICIO',
+    'SERVICIO DADO POR',
+  ];
+  const rows = lista.map((c: any, i: number) => {
+    const pagoMensual =
+      c.monto_renta_mensual !== null && c.monto_renta_mensual !== undefined && c.monto_renta_mensual !== ''
+        ? c.monto_renta_mensual
+        : c.pago_mensual;
+    const anio = Number(c.anio);
+    return [
+      i + 1,
+      c.nombre || GUION,
+      c.tipo_maquinaria || GUION,
+      c.marca || GUION,
+      c.modelo || GUION,
+      c.numero_serie || GUION,
+      isFinite(anio) && anio !== 0 ? anio : GUION,
+      c.especificacion || GUION,
+      c.placas || GUION,
+      montoCelda(c.valor_compra),
+      montoCelda(pagoMensual),
+      fmtFecha(c.fecha_de_adquisicion),
+      c.tipo_adquisicion || GUION,
+      c.ubicacion || GUION,
+      fmtTipoServicio(c),
+      fmtFecha(c.ultimo_fecha_servicio),
+      fmtHrsKm(c),
+      (c.ultimo_responsable || '').trim() || GUION,
+    ];
+  });
+  return {
+    headers,
+    rows,
+    grupos: [
+      { titulo: 'DATOS DEL ACTIVO', desde: 0, hasta: 13, color: 'FF1F4E79', claro: 'FFD9E2F3' },
+      { titulo: 'DATOS DEL SERVICIO', desde: 14, hasta: 17, color: 'FF548235', claro: 'FFE2EFDA' },
+    ],
+    colsMonto: [9, 10],
+    anchos: [5, 14, 22, 14, 14, 18, 8, 22, 14, 20, 20, 14, 14, 16, 18, 14, 18, 18],
   };
 }

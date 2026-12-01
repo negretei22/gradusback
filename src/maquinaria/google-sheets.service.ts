@@ -4,8 +4,8 @@ import { construirPeticionesSheets, ReporteDrivePayload } from './sheets-reporte
 import type { ArchivoDrive } from './sheets-archivos';
 
 // Escribe cada archivo de maquinaria en su hoja de Google con la cuenta de
-// servicio (la llave .json va en el .env, nunca en git). Son 3 archivos
-// diferentes, no 3 pestañas: Leasing, Seguros y Servicios.
+// servicio (la llave .json va en el .env, nunca en git). Son 4 archivos
+// diferentes, no 4 pestañas: Leasing, Seguros, Servicios y Reporte.
 @Injectable()
 export class GoogleSheetsService {
   // Hojas elegidas por Ivo (primera pestaña en blanco en las 3); se pueden
@@ -20,6 +20,9 @@ export class GoogleSheetsService {
     servicios:
       process.env.MAQUINARIA_SERVICIOS_SHEET_ID ||
       '1-opqrab1YpvmbIfYvjTGuJ48ZxIz0f79QZDqoILgE34',
+    reporte:
+      process.env.MAQUINARIA_REPORTE_SHEET_ID ||
+      '1TF0Oz72rzmdXl9P__cgywdEw9kFXkNwyYt71QPGv1oc',
   };
 
   private cliente() {
