@@ -27,7 +27,7 @@ export class BancosCajaChicaController {
         return this.service.cerrarMes(anio, mes);
     }
 
-    // Escribe el mes en la hoja de Saldos de Drive (mismo formato del Excel).
+    // Escribe el mes en la hoja de Saldos Histórico de Drive (mismo formato del Excel).
     @Post('exportar-drive')
     exportarDrive(@Body() body: any) {
         return this.service.exportarDrive(body?.anio, body?.mes);

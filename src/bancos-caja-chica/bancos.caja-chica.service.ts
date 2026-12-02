@@ -27,6 +27,13 @@ export class BancosCajaChicaService implements OnModuleInit {
         process.env.BANCOS_SALDOS_SHEET_ID ||
         '1lppqepI8SOwD2XoHX1iG9Ek_p4sOGDVFCZ9yr-5wgFc';
 
+    // Hoja de Saldos Histórico en Drive (la crea Ivo); se puede cambiar
+    // con BANCOS_SALDOS_HISTORICO_SHEET_ID en el .env sin tocar el código.
+    // Tiene que estar compartida con la cuenta de servicio como Editor.
+    private readonly historicoSheetId =
+        process.env.BANCOS_SALDOS_HISTORICO_SHEET_ID ||
+        '1y37k22lnoMefV0fIWSLUfjy3Fj0HNWCH53ciLkIra1Y';
+
     private static readonly MESES = [
         'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
         'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
@@ -38,7 +45,7 @@ export class BancosCajaChicaService implements OnModuleInit {
         private googleSheets: GoogleSheetsService,
     ) { }
 
-    // El mes que se exporta a la hoja de Saldos vive en la base
+    // El último mes exportado a la hoja de Saldos Histórico vive en la base
     // (tabla mes_exportacion_saldos, un solo renglón id=1). Se crea sola
     // al arrancar el back; no es entidad, así que synchronize no la toca.
     async onModuleInit() {
@@ -49,8 +56,8 @@ export class BancosCajaChicaService implements OnModuleInit {
         );
     }
 
-    // Mes que se está exportando a Drive. Si todavía no hay uno guardado,
-    // es el mes en curso (el comportamiento de antes).
+    // Último mes exportado a la hoja de Saldos Histórico. Si todavía no
+    // hay uno guardado, es el mes en curso.
     async getMesExportacion() {
         const rows: any[] = await this.dataSource.query(
             `SELECT anio, mes FROM mes_exportacion_saldos WHERE id = 1`,
@@ -62,7 +69,7 @@ export class BancosCajaChicaService implements OnModuleInit {
         return { anio: hoy.getFullYear(), mes: hoy.getMonth() + 1 };
     }
 
-    // Fija el mes que se exporta a Drive (lo guarda en la base).
+    // Guarda el último mes exportado al Histórico (lo guarda en la base).
     async setMesExportacion(anio: number, mes: number) {
         await this.dataSource.query(
             `INSERT INTO mes_exportacion_saldos (id, anio, mes) VALUES (1, ?, ?)
@@ -72,14 +79,11 @@ export class BancosCajaChicaService implements OnModuleInit {
         return { anio: Number(anio), mes: Number(mes) };
     }
 
-    // Escribe el mes en la hoja de Saldos de Drive, con el mismo formato del
-    // Excel. El mes se arma con getMes: los movimientos del banco salen de
-    // las facturas de la base y los de caja se leen del archivo de Caja
-    // Chica (el mismo que ya lee el módulo).
-    async exportarDrive(anio: number, mes: number) {
-        // Guardar en Drive fija este mes como el que se exporta de aquí
-        // en adelante (lo guarda en la base).
-        await this.setMesExportacion(anio, mes);
+    // Escribe el mes en una hoja de Saldos (la actual o la de Histórico),
+    // con el mismo formato del Excel. El mes se arma con getMes: los
+    // movimientos del banco salen de las facturas de la base y los de caja
+    // se leen del archivo de Caja Chica (el mismo que ya lee el módulo).
+    private async escribirMesEnHoja(sheetId: string, etiqueta: string, anio: number, mes: number) {
         const datos = await this.getMes(anio, mes);
         if ((datos as any).error_hoja) {
             throw new Error(
@@ -91,24 +95,37 @@ export class BancosCajaChicaService implements OnModuleInit {
             BancosCajaChicaService.MESES[Number(mes) - 1] ?? '',
             Number(anio),
         );
-        return this.googleSheets.escribirReporteEn(this.saldosSheetId, payload, 'Saldos');
+        return this.googleSheets.escribirReporteEn(sheetId, payload, etiqueta);
     }
 
-    // Refresco silencioso del mes configurado para los auto-sync: si Drive
-    // falla, el guardado en Gradus sí se hace y solo queda el error en el
-    // log del back. La hoja siempre lleva el mes que se fijó en el modal
-    // de exportar (si no hay uno guardado, el mes en curso).
+    // Guardar en Drive escribe el mes que se está viendo en la hoja de
+    // Saldos Histórico (el mes completo, Banorte + Caja Chica), y lo deja
+    // guardado en la base como el último mes exportado al Histórico.
+    async exportarDrive(anio: number, mes: number) {
+        if (!this.historicoSheetId) {
+            throw new Error(
+                'Falta configurar la hoja de Saldos Histórico (BANCOS_SALDOS_HISTORICO_SHEET_ID en el .env).',
+            );
+        }
+        await this.setMesExportacion(anio, mes);
+        return this.escribirMesEnHoja(this.historicoSheetId, 'Saldos Histórico', anio, mes);
+    }
+
+    // Refresco silencioso del mes en curso en la hoja de Saldos actual,
+    // para los auto-sync: si Drive falla, el guardado en Gradus sí se hace
+    // y solo queda el error en el log del back. La hoja siempre lleva el
+    // mes en curso (el último mes).
     async refrescarDrive() {
         try {
-            const m = await this.getMesExportacion();
-            await this.exportarDrive(m.anio, m.mes);
+            const hoy = new Date();
+            await this.escribirMesEnHoja(this.saldosSheetId, 'Saldos', hoy.getFullYear(), hoy.getMonth() + 1);
         } catch (e: any) {
             console.error('No se pudo refrescar la hoja de Saldos en Drive:', e?.message || e);
         }
     }
 
     // Cada 5 horas (00:00, 05:00, 10:00, 15:00 y 20:00) la hoja de Saldos
-    // se reescribe sola con el mes configurado, aunque nadie abra el sistema
+    // se reescribe sola con el mes en curso, aunque nadie abra el sistema
     // (mientras el back esté prendido). Reusa el refresco silencioso.
     @Cron('0 */5 * * *')
     async refrescarDriveProgramado() {
@@ -188,7 +205,7 @@ export class BancosCajaChicaService implements OnModuleInit {
             Number(b.caja_gasto) || 0, Number(b.caja_ingreso) || 0],
         );
         // El saldo anterior cambió: la hoja de Saldos se reescribe con el
-        // mes configurado. cerrarMes usa este método, así que también refresca.
+        // mes en curso. cerrarMes usa este método, así que también refresca.
         await this.refrescarDrive();
         return { ok: true };
     }
