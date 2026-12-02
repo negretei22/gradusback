@@ -5,6 +5,13 @@ import { BancosCajaChicaService } from './bancos.caja-chica.service';
 export class BancosCajaChicaController {
     constructor(private readonly service: BancosCajaChicaService) { }
 
+    // Mes que se está exportando a la hoja de Saldos (el que se fijó en
+    // el modal de exportar; si no hay uno, el mes en curso).
+    @Get('mes-exportacion')
+    getMesExportacion() {
+        return this.service.getMesExportacion();
+    }
+
     @Get(':anio/:mes')
     getMes(@Param('anio') anio: number, @Param('mes') mes: number) {
         return this.service.getMes(anio, mes);
