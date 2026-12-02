@@ -100,7 +100,13 @@ export class FinanzasService implements OnModuleInit {
     }
 
     getDondeAplica(): Promise<DondeAplica[]> {
-        return this.dondeAplicaRepo.find({ order: { nombre: 'ASC' } });
+        // Solo los activos (activo = 1). Los que quedaron sin valor (NULL)
+        // también salen; solo se oculta el que tenga 0.
+        return this.dondeAplicaRepo
+            .createQueryBuilder('d')
+            .where('d.activo = 1 OR d.activo IS NULL')
+            .orderBy('d.nombre', 'ASC')
+            .getMany();
     }
 
 

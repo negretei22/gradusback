@@ -8,4 +8,7 @@ export class DondeAplica {
 
   @Column({ type: 'varchar', length: 100 })
   nombre: string;
+
+  @Column({ type: 'tinyint', default: 1 })
+  activo: number;
 }
