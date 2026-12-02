@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -15,7 +15,7 @@ const FORMA_PAGO: Record<number, string> = {
 };
 
 @Injectable()
-export class BancosCajaChicaService {
+export class BancosCajaChicaService implements OnModuleInit {
 
     // Si el saldo del banco no sale solo de la base, pon aquí el saldo inicial
     private readonly BANCO_SALDO_INICIAL = 0;
@@ -38,11 +38,48 @@ export class BancosCajaChicaService {
         private googleSheets: GoogleSheetsService,
     ) { }
 
+    // El mes que se exporta a la hoja de Saldos vive en la base
+    // (tabla mes_exportacion_saldos, un solo renglón id=1). Se crea sola
+    // al arrancar el back; no es entidad, así que synchronize no la toca.
+    async onModuleInit() {
+        await this.dataSource.query(
+            `CREATE TABLE IF NOT EXISTS mes_exportacion_saldos (
+               id INT NOT NULL PRIMARY KEY, anio INT NOT NULL, mes INT NOT NULL
+             )`,
+        );
+    }
+
+    // Mes que se está exportando a Drive. Si todavía no hay uno guardado,
+    // es el mes en curso (el comportamiento de antes).
+    async getMesExportacion() {
+        const rows: any[] = await this.dataSource.query(
+            `SELECT anio, mes FROM mes_exportacion_saldos WHERE id = 1`,
+        );
+        if (rows.length > 0) {
+            return { anio: Number(rows[0].anio), mes: Number(rows[0].mes) };
+        }
+        const hoy = new Date();
+        return { anio: hoy.getFullYear(), mes: hoy.getMonth() + 1 };
+    }
+
+    // Fija el mes que se exporta a Drive (lo guarda en la base).
+    async setMesExportacion(anio: number, mes: number) {
+        await this.dataSource.query(
+            `INSERT INTO mes_exportacion_saldos (id, anio, mes) VALUES (1, ?, ?)
+             ON DUPLICATE KEY UPDATE anio = VALUES(anio), mes = VALUES(mes)`,
+            [Number(anio), Number(mes)],
+        );
+        return { anio: Number(anio), mes: Number(mes) };
+    }
+
     // Escribe el mes en la hoja de Saldos de Drive, con el mismo formato del
     // Excel. El mes se arma con getMes: los movimientos del banco salen de
     // las facturas de la base y los de caja se leen del archivo de Caja
     // Chica (el mismo que ya lee el módulo).
     async exportarDrive(anio: number, mes: number) {
+        // Guardar en Drive fija este mes como el que se exporta de aquí
+        // en adelante (lo guarda en la base).
+        await this.setMesExportacion(anio, mes);
         const datos = await this.getMes(anio, mes);
         if ((datos as any).error_hoja) {
             throw new Error(
@@ -57,20 +94,21 @@ export class BancosCajaChicaService {
         return this.googleSheets.escribirReporteEn(this.saldosSheetId, payload, 'Saldos');
     }
 
-    // Refresco silencioso del mes actual para los auto-sync: si Drive
+    // Refresco silencioso del mes configurado para los auto-sync: si Drive
     // falla, el guardado en Gradus sí se hace y solo queda el error en el
-    // log del back. La hoja siempre lleva el mes actual (el último mes).
+    // log del back. La hoja siempre lleva el mes que se fijó en el modal
+    // de exportar (si no hay uno guardado, el mes en curso).
     async refrescarDrive() {
         try {
-            const hoy = new Date();
-            await this.exportarDrive(hoy.getFullYear(), hoy.getMonth() + 1);
+            const m = await this.getMesExportacion();
+            await this.exportarDrive(m.anio, m.mes);
         } catch (e: any) {
             console.error('No se pudo refrescar la hoja de Saldos en Drive:', e?.message || e);
         }
     }
 
     // Cada 5 horas (00:00, 05:00, 10:00, 15:00 y 20:00) la hoja de Saldos
-    // se reescribe sola con el mes actual, aunque nadie abra el sistema
+    // se reescribe sola con el mes configurado, aunque nadie abra el sistema
     // (mientras el back esté prendido). Reusa el refresco silencioso.
     @Cron('0 */5 * * *')
     async refrescarDriveProgramado() {
@@ -150,7 +188,7 @@ export class BancosCajaChicaService {
             Number(b.caja_gasto) || 0, Number(b.caja_ingreso) || 0],
         );
         // El saldo anterior cambió: la hoja de Saldos se reescribe con el
-        // mes actual. cerrarMes usa este método, así que también refresca.
+        // mes configurado. cerrarMes usa este método, así que también refresca.
         await this.refrescarDrive();
         return { ok: true };
     }
