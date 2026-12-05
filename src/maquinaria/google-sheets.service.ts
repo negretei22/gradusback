@@ -13,16 +13,16 @@ export class GoogleSheetsService {
   private readonly hojas: Record<ArchivoDrive, string> = {
     leasing:
       process.env.MAQUINARIA_SHEET_ID ||
-      '1QEDrUmrbDRq-c9rAxVF1TYfJswTa80Xtzu_lsCipWzc',
+      '1VWKEd2fhQekrWfw3Ky_DhCInpZOZTTIPD-lsogy5DwI',
     seguros:
       process.env.MAQUINARIA_SEGUROS_SHEET_ID ||
-      '1dK85qMNpcj2KsJqsYPxD5_JKBZzuo8s8ZkjGx9Y63q0',
+      '1j005JjXt7Mu7hLTbtjbW9SIh0BCCMAo7X5tprlpkRPY',
     servicios:
       process.env.MAQUINARIA_SERVICIOS_SHEET_ID ||
-      '1-opqrab1YpvmbIfYvjTGuJ48ZxIz0f79QZDqoILgE34',
+      '1A8-Kj01bSDjmGspeQI5BTy4E3fp6xSLl9P3EkfHi-qc',
     reporte:
       process.env.MAQUINARIA_REPORTE_SHEET_ID ||
-      '1TF0Oz72rzmdXl9P__cgywdEw9kFXkNwyYt71QPGv1oc',
+      '1_q9kPjC3dCoZf8UhrTA0lL2kMEw4UQxuSqw7DJgMKKg',
   };
 
   private cliente() {
