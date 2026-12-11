@@ -92,8 +92,13 @@ export class CajaChicaService {
         gasto: 4,
         ingreso: 5,
         saldo: 6,
+        forma_pago: -1,
+        comprobado: -1,
+        reembolsado: -1,
+        fecha_reembolso: -1,
       }
       : {
+        // Fondo Puerto Peñasco: trae forma de pago, comprobado y reembolso
         numero: 0,
         fecha: 1,
         aplicado_a: -1,
@@ -101,6 +106,10 @@ export class CajaChicaService {
         gasto: 3,
         ingreso: 4,
         saldo: 5,
+        forma_pago: 6,
+        comprobado: 7,
+        reembolsado: 8,
+        fecha_reembolso: 9,
       };
 
     let running = 0;
@@ -134,6 +143,26 @@ export class CajaChicaService {
           saldo_actual: r[columnas.saldo]?.trim()
             ? this.aNumero(r[columnas.saldo])
             : running,
+
+          forma_pago:
+            columnas.forma_pago >= 0
+              ? (r[columnas.forma_pago] ?? '').trim()
+              : '',
+
+          comprobado:
+            columnas.comprobado >= 0
+              ? (r[columnas.comprobado] ?? '').trim()
+              : '',
+
+          reembolsado:
+            columnas.reembolsado >= 0
+              ? (r[columnas.reembolsado] ?? '').trim()
+              : '',
+
+          fecha_reembolso:
+            columnas.fecha_reembolso >= 0
+              ? this.aFecha(r[columnas.fecha_reembolso])
+              : '',
 
           capturo: 'VICKY',
 
