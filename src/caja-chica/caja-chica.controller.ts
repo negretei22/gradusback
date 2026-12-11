@@ -11,6 +11,11 @@ export class CajaChicaController {
     return this.cajaChicaService.findMovimientos(anio, mes);
   }
 
+  @Get('aplicado-a')
+  findPorAplicadoA(@Query('valor') valor: string, @Query('anio') anio?: string, @Query('mes') mes?: string) {
+    return this.cajaChicaService.findPorAplicadoA(valor, anio, mes);
+  }
+
   @Get('saldo/:anio/:mes')
   getSaldo(@Param('anio') anio: number, @Param('mes') mes: number) {
     return this.cajaChicaService.getSaldo(anio, mes);

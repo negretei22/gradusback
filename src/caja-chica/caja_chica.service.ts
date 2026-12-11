@@ -295,6 +295,19 @@ export class CajaChicaService {
     return this.marcarMovimientosFinancieros(lista);
   }
 
+  // Renglones de la pestaña 2026 (SHEET_GID_BANCOS) donde la columna OBRA
+  // (aplicado_a) dice el valor pedido, ej. 'Sonora' = obra Puerto Peñasco.
+  // Van marcados con tiene_movimiento si ya están capturados en Finanzas.
+  async findPorAplicadoA(valor: string, anio?: string, mes?: string) {
+    const todos = await this.leerTodo(process.env.SHEET_GID_BANCOS!);
+    const buscado = (valor ?? '').trim().toLowerCase();
+    let lista = todos.filter(
+      m => (m.aplicado_a ?? '').trim().toLowerCase() === buscado,
+    );
+    if (anio) lista = this.delPeriodo(lista, Number(anio), Number(mes));
+    return this.marcarMovimientosFinancieros(lista);
+  }
+
   async getSaldo(anio: number, mes: number) {
     const todos = await this.leerTodo();
     const periodo = this.delPeriodo(todos, anio, mes);
