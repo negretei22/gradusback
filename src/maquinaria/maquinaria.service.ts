@@ -236,6 +236,7 @@ export class MaquinariaService implements OnModuleInit {
     async saveMaquinaria(payload: any) {
         payload.numero_de_contrato = (payload.numero_de_contrato || '').trim() || null;
         if (payload.fecha_inicio_poliza === '') payload.fecha_inicio_poliza = null;
+        if (payload.fecha_inicio_pago === '') payload.fecha_inicio_pago = null;
         if (payload.fecha_fin_poliza === '') payload.fecha_fin_poliza = null;
         if (payload.documento_poliza === '') payload.documento_poliza = null;
         this.normalizarTipoMaquinaria(payload);
@@ -272,6 +273,7 @@ export class MaquinariaService implements OnModuleInit {
         }
 
         if (data.fecha_inicio_poliza === '') data.fecha_inicio_poliza = null;
+        if (data.fecha_inicio_pago === '') data.fecha_inicio_pago = null;
         if (data.fecha_fin_poliza === '') data.fecha_fin_poliza = null;
         if (data.documento_poliza === '') data.documento_poliza = null;
         this.normalizarTipoMaquinaria(data);
@@ -345,6 +347,7 @@ export class MaquinariaService implements OnModuleInit {
         const { id_maquinaria, ...data } = payload;
 
         if (data.fecha_inicio_poliza === '') data.fecha_inicio_poliza = null;
+        if (data.fecha_inicio_pago === '') data.fecha_inicio_pago = null;
         if (data.fecha_fin_poliza === '') data.fecha_fin_poliza = null;
         if (data.documento_poliza === '') data.documento_poliza = null;
 

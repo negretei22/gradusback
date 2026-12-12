@@ -65,6 +65,10 @@ export class Maquinaria {
   @Column({ type: 'decimal', precision: 15, scale: 2, nullable: true })
   pago_mensual: number;
 
+  // Fecha en que empiezan los pagos del leasing
+  @Column({ type: 'date', nullable: true })
+  fecha_inicio_pago: Date | null;
+
   @Column({ type: 'int', nullable: true })
   id_arrendador: number;
 
