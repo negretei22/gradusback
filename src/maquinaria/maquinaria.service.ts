@@ -56,6 +56,26 @@ export class MaquinariaService implements OnModuleInit {
                 MaquinariaService.TIPOS_MAQUINARIA_SEMILLA.map((nombre) => ({ nombre })),
             );
         }
+        await this.moverDescripcionAEspecificacion();
+    }
+
+    // La descripción se quitó del formulario porque ya existe especificación:
+    // el texto guardado en descripcion pasa a especificación (se concatena si
+    // especificación ya traía algo) y descripcion queda vacía. Idempotente.
+    private async moverDescripcionAEspecificacion() {
+        try {
+            await this.maquinariaRepo.query(`
+                UPDATE maquinaria
+                SET especificacion = CASE
+                        WHEN especificacion IS NULL OR TRIM(especificacion) = '' THEN descripcion
+                        ELSE CONCAT(especificacion, ' ', descripcion)
+                    END,
+                    descripcion = ''
+                WHERE descripcion IS NOT NULL AND TRIM(descripcion) <> ''
+            `);
+        } catch (err) {
+            console.error('No se pudo pasar descripción a especificación:', err);
+        }
     }
 
     getTiposMaquinaria(): Promise<TiposMaquinaria[]> {
@@ -216,6 +236,7 @@ export class MaquinariaService implements OnModuleInit {
     async saveMaquinaria(payload: any) {
         payload.numero_de_contrato = (payload.numero_de_contrato || '').trim() || null;
         if (payload.fecha_inicio_poliza === '') payload.fecha_inicio_poliza = null;
+        if (payload.fecha_inicio_pago === '') payload.fecha_inicio_pago = null;
         if (payload.fecha_fin_poliza === '') payload.fecha_fin_poliza = null;
         if (payload.documento_poliza === '') payload.documento_poliza = null;
         this.normalizarTipoMaquinaria(payload);
@@ -252,6 +273,7 @@ export class MaquinariaService implements OnModuleInit {
         }
 
         if (data.fecha_inicio_poliza === '') data.fecha_inicio_poliza = null;
+        if (data.fecha_inicio_pago === '') data.fecha_inicio_pago = null;
         if (data.fecha_fin_poliza === '') data.fecha_fin_poliza = null;
         if (data.documento_poliza === '') data.documento_poliza = null;
         this.normalizarTipoMaquinaria(data);
@@ -325,6 +347,7 @@ export class MaquinariaService implements OnModuleInit {
         const { id_maquinaria, ...data } = payload;
 
         if (data.fecha_inicio_poliza === '') data.fecha_inicio_poliza = null;
+        if (data.fecha_inicio_pago === '') data.fecha_inicio_pago = null;
         if (data.fecha_fin_poliza === '') data.fecha_fin_poliza = null;
         if (data.documento_poliza === '') data.documento_poliza = null;
 

@@ -30,7 +30,8 @@ export class Maquinaria {
   @Column({ type: 'varchar', length: 20, nullable: true })
   placas: string | null;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
+  // Texto libre; absorbe lo que antes iba en descripcion
+  @Column({ type: 'text', nullable: true })
   especificacion: string | null;
 
   // Ubicación actual de la maquinaria (texto libre, ej. "Zaragoza, S.L.P.")
@@ -63,6 +64,10 @@ export class Maquinaria {
 
   @Column({ type: 'decimal', precision: 15, scale: 2, nullable: true })
   pago_mensual: number;
+
+  // Fecha en que empiezan los pagos del leasing
+  @Column({ type: 'date', nullable: true })
+  fecha_inicio_pago: Date | null;
 
   @Column({ type: 'int', nullable: true })
   id_arrendador: number;
