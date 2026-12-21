@@ -366,11 +366,18 @@ export class ConciliacionService {
             );
         }
 
-        // Adjuntar notas a cada renglón
-        const bancoTodo: MovimientoBanco[] = bancoOrig.map(b => ({
-            ...b,
-            notas: notasDb.filter(n => n.lado === 'banco' && Number(n.banco_id) === b.id),
-        }));
+        // Adjuntar notas a cada renglón.
+        // Los ingresos del banco que digan "0601 GBM" (SPEI recibido de
+        // GBM, ej. "BCO:0601 GBM ... CORPORATIVO GRADUS DELTA") no entran
+        // a la conciliación: ni en grupos ni en el resumen.
+        const esIngresoGbm = (b: MovimientoBanco): boolean =>
+            b.tipo === 'abono' && /0601\s*GBM/i.test(b.descripcion || '');
+        const bancoTodo: MovimientoBanco[] = bancoOrig
+            .filter(b => !esIngresoGbm(b))
+            .map(b => ({
+                ...b,
+                notas: notasDb.filter(n => n.lado === 'banco' && Number(n.banco_id) === b.id),
+            }));
         const sistemaTodo: MovimientoSistema[] = sistemaOrig.map(s => ({
             ...s,
             notas: notasDb.filter(n => n.lado === 'sistema' && Number(n.sistema_id) === Number(s.id)),
